@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVAL — WhatsApp Number Validator</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <style>
+    :root {
+      --bg: #DCF2E4;
+      --surface: #EFF9F3;
+      --surface-alt: #CFEAD9;
+      --surface-input: #F6FBF8;
+      --border: #B2DEC2;
+      --border-strong: #86C59E;
+      --text: #06281A;
+      --text-muted: #2F6049;
+      --wa: #25D366;
+      --wa-dark: #128C7E;
+      --wa-soft: #C7F2D7;
+      --wa-text: #0B5E42;
+      --blue: #0D9488;
+      --blue-soft: #CCFBF1;
+      --blue-text: #0F766E;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --amber-text: #B45309;
+      --red: #DC2626;
+      --red-soft: #FEE2E2;
+      --red-text: #B91C1C;
+      --banner-bg: #CEEFDB;
+      --banner-border: #96D6B0;
+      --banner-text: #064E3B;
+      --shadow-sm: 0 1px 3px rgba(6, 40, 26, 0.07);
+      --shadow-md: 0 8px 24px rgba(6, 40, 26, 0.12);
+      --radius: 11px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0F172A;
+      --surface: #1E293B;
+      --surface-alt: #0B1220;
+      --surface-input: #0F172A;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --wa: #22C55E;
+      --wa-soft: rgba(34, 197, 94, 0.16);
+      --wa-text: #4ADE80;
+      --blue: #3B82F6;
+      --blue-soft: rgba(59, 130, 246, 0.18);
+      --blue-text: #60A5FA;
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --amber-text: #FBBF24;
+      --red: #EF4444;
+      --red-soft: rgba(239, 68, 68, 0.18);
+      --red-text: #F87171;
+      --banner-bg: #17253B;
+      --banner-border: #273E63;
+      --banner-text: #BFDBFE;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.22s var(--ease), color 0.22s var(--ease);
+    }
+
+    /* Animations */
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+    @keyframes shimmer {
+      0% { background-position: 0% 0%; }
+      100% { background-position: 200% 0%; }
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      flex-shrink: 0;
+      transition: background-color 0.22s var(--ease), border-color 0.22s var(--ease);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .mode-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s var(--ease);
+    }
+    .mode-btn:hover:not(.active) { color: var(--text); }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-pulse { animation: pulseDot 1.6s infinite ease-in-out; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+    .btn-primary { background: linear-gradient(135deg, #25D366, #128C7E); border-color: #128C7E; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #1EB858, #0E7569); border-color: #0E7569; box-shadow: 0 4px 12px rgba(18, 140, 126, 0.3); }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-blue:hover:not(:disabled) { background: #1D4ED8; border-color: #1D4ED8; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #B91C1C; border-color: #B91C1C; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-green { background: var(--wa-soft); color: var(--wa-text); }
+    .pill-blue { background: var(--blue-soft); color: var(--blue-text); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber-text); }
+    .pill-red { background: var(--red-soft); color: var(--red-text); }
+    .pill-gray { background: var(--surface-alt); color: var(--text-muted); }
+
+    /* Multi-Session Auth Bar */
+    .wa-auth-banner {
+      background: var(--banner-bg);
+      border-bottom: 1px solid var(--banner-border);
+      padding: 8px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+      animation: rowIn 0.2s var(--ease);
+    }
+    .wa-auth-banner.visible { display: flex; }
+    .wa-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wa-auth-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--banner-text);
+      flex-wrap: wrap;
+    }
+    .sessions-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .session-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.18s var(--ease);
+    }
+    .session-chip.is-open { border-color: var(--wa); }
+    .session-meta { display: flex; flex-direction: column; line-height: 1.25; }
+    .session-name { font-size: 11.5px; font-weight: 700; color: var(--text); }
+    .session-sub { font-size: 10.5px; color: var(--text-muted); }
+
+    /* Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 18px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 4px;
+      min-height: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--surface-input);
+      outline: none;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease), background-color 0.2s var(--ease);
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    textarea.mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .chip-row { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s var(--ease);
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      margin-top: 8px;
+      user-select: none;
+    }
+
+    .run-actions {
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 8px;
+    }
+    .run-actions .btn { padding: 10px 14px; font-size: 13px; }
+
+    /* Right Workspace */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+    .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-lbl { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 2px; color: var(--text); }
+
+    .progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22C55E, #16A34A);
+      transition: width 0.25s var(--ease);
+    }
+    .progress-fill.is-running {
+      background: linear-gradient(90deg, #16A34A 0%, #4ADE80 50%, #16A34A 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s linear infinite;
+    }
+
+    /* Table Panel */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .table-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+    }
+    .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+    }
+    .filter-pill:hover:not(.active) { border-color: var(--border-strong); color: var(--text); }
+    .filter-pill.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .search-input { width: 185px !important; padding: 5px 10px !important; font-size: 12px !important; }
+
+    .table-scroll {
+      flex: 1;
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+    tbody tr {
+      animation: rowIn 0.18s var(--ease);
+      transition: background-color 0.12s ease;
+    }
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: var(--surface-alt); }
+
+    .phone-cell {
+      font-family: Consolas, monospace;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .phone-cell:hover { color: var(--blue); text-decoration: underline; }
+
+    .profile-cell { display: flex; align-items: center; gap: 8px; }
+    .avatar-img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .avatar-fallback {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .table-footer {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .empty-state { text-align: center; padding: 46px 20px; color: var(--text-muted); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      width: 440px;
+      max-width: 100%;
+      padding: 18px 20px;
+      animation: modalIn 0.2s var(--ease);
+    }
+    .modal-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-title { font-size: 15px; font-weight: 700; }
+    .qr-box {
+      width: 220px;
+      height: 220px;
+      margin: 10px auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .qr-box img { width: 100%; height: 100%; object-fit: contain; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s var(--ease);
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+        min-height: auto;
+      }
+      .sidebar {
+        overflow: visible;
+        padding-right: 0;
+      }
+      .table-card { min-height: 400px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar, .wa-auth-banner, .workspace { padding-left: 12px; padding-right: 12px; }
+      .search-input { width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="/assets/logo.png" alt="WAVAL Logo" style="width:36px; height:36px; border-radius:9px; box-shadow:0 2px 8px rgba(18,140,126,0.28); flex-shrink:0;" />
+      <div>
+        <div class="brand-title" id="appTitle">WAVAL v1.0</div>
+        <div class="brand-sub" id="appSub">Powered by Brain Lead &middot; brainlead.dev</div>
+      </div>
+    </div>
+
+    <!-- Mode Switcher -->
+    <div class="mode-wrap" role="tablist" aria-label="Validation Mode">
+      <button class="mode-btn active" id="modeBtnUnauth" onclick="setMode('unauthenticated')">
+        <span class="dot" style="background:var(--wa);"></span>
+        Unauthenticated (Business Only)
+      </button>
+      <button class="mode-btn" id="modeBtnAuth" onclick="setMode('authenticated')">
+        <span class="dot" style="background:var(--blue);"></span>
+        Authenticated (Personal + Business)
+      </button>
+    </div>
+
+    <div class="header-right">
+      <button class="btn btn-sm" id="themeToggleBtn" onclick="toggleTheme()">Dark Theme</button>
+      <span class="pill pill-amber" id="licenseBadge">Trial Mode</span>
+      <button class="btn btn-sm btn-primary" id="activateBtn" onclick="openModal('licenseModal')">Activate Pro</button>
+      <button class="btn btn-sm" id="supportBtn" onclick="openExternal('telegram')">@brain_lead</button>
+    </div>
+  </header>
+
+  <!-- Multi-Session Authenticated Banner -->
+  <div class="wa-auth-banner" id="waAuthBanner">
+    <div class="wa-banner-top">
+      <div class="wa-auth-info">
+        <span class="pill pill-amber" id="waSummaryPill">0 / 1 Sessions Linked</span>
+        <span id="waConnHint">Link 1 or more secondary/burner WhatsApp sessions. Multiple linked sessions run in parallel with per-session pacing.</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm btn-blue" onclick="addWaSession()">+ Add Session</button>
+      </div>
+    </div>
+    <div class="sessions-strip" id="sessionsStrip"></div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <!-- 1. Numbers Input -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">1. Phone Numbers</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="pill pill-gray" id="inputCountPill">0 numbers</span>
+            <button class="btn btn-sm" onclick="document.getElementById('numbersFileInput').click()">Upload</button>
+            <button class="btn btn-sm" onclick="clearNumbers()">Clear</button>
+            <input type="file" id="numbersFileInput" accept=".txt,.csv" style="display:none" onchange="loadNumbersFile(this)" />
+          </div>
+        </div>
+        <textarea id="numbersInput" class="mono" rows="5" placeholder="+14155550100&#10;+447400123456" oninput="updateInputCount()">+41798931892
++13135550002
++14155550100</textarea>
+      </div>
+
+      <!-- 2. Random Number Generator -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">2. Random Generator</span>
+          <span class="pill pill-blue">Valid E.164</span>
+        </div>
+        <div class="field">
+          <label for="genCountry">Country</label>
+          <select id="genCountry">
+            <option value="US">United States (+1)</option>
+          </select>
+        </div>
+        <div class="row-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="genPrefix">Prefix (3-5 digits, opt.)</label>
+            <input type="text" id="genPrefix" placeholder="e.g. 802, 3055" maxlength="8" />
+          </div>
+          <div class="field">
+            <label for="genCount">Quantity</label>
+            <input type="number" id="genCount" value="50" min="1" max="50000" />
+          </div>
+        </div>
+        <div class="row-2" style="margin-top:8px;">
+          <button class="btn" onclick="generateNumbers(false)">Generate</button>
+          <button class="btn btn-blue" onclick="generateNumbers(true)">Generate &amp; Start</button>
+        </div>
+      </div>
+
+      <!-- 3. Engine & Proxy Settings -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">3. Engine &amp; Proxy Settings</span>
+          <span class="pill pill-gray" id="proxyStatusPill">0 proxies · Direct IP</span>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="threadsInput" id="threadsLabel">Threads (1-500)</label>
+            <input type="number" id="threadsInput" value="1" min="1" max="500" />
+            <div class="chip-row" id="threadPresets">
+              <button type="button" class="chip" onclick="setThreads(1)">1</button>
+              <button type="button" class="chip" onclick="setThreads(10)">10</button>
+              <button type="button" class="chip" onclick="setThreads(50)">50</button>
+              <button type="button" class="chip" onclick="setThreads(100)">100</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="delayInput">Delay (ms)</label>
+            <input type="number" id="delayInput" value="1500" min="0" max="60000" />
+            <div class="chip-row">
+              <button type="button" class="chip" onclick="setDelay(0)">0ms</button>
+              <button type="button" class="chip" onclick="setDelay(1500)">1.5s</button>
+              <button type="button" class="chip" onclick="setDelay(5500)">5.5s</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:8px;">
+          <label for="regionInput">Default Country (for local numbers without +)</label>
+          <select id="regionInput">
+            <option value="">Auto-detect (+ or Country Code)</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="document.getElementById('proxyFileInput').click()">Upload Proxies</button>
+          <button class="btn btn-sm" onclick="openProxyModal()">Paste / Edit</button>
+          <button class="btn btn-sm" onclick="clearProxies()">Clear Proxies</button>
+          <input type="file" id="proxyFileInput" accept=".txt" style="display:none" onchange="loadProxyFile(this)" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="autoPauseChk" checked />
+          <span>Auto-stop if blocked 3x consecutively</span>
+        </label>
+      </div>
+
+      <!-- Run Actions -->
+      <div class="run-actions">
+        <button class="btn btn-primary" id="startBtn" onclick="startValidation()">Start Validation</button>
+        <button class="btn btn-danger" id="stopBtn" onclick="stopValidation()" disabled>Stop</button>
+      </div>
+    </aside>
+
+    <!-- Right Workspace -->
+    <main class="main-pane">
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-lbl">Total Checked</div>
+          <div class="kpi-val" id="statTotal">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Business Valid</div>
+          <div class="kpi-val" id="statBusiness" style="color:var(--wa);">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Personal Valid</div>
+          <div class="kpi-val" id="statPersonal" style="color:var(--blue);">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Unregistered / Unk</div>
+          <div class="kpi-val" id="statUnconfirmed" style="color:var(--amber);">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">Blocked / Error</div>
+          <div class="kpi-val" id="statBlocked" style="color:var(--red);">0</div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-card">
+        <div class="progress-meta">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="dot" id="runPulseDot" style="background:var(--border-strong);"></span>
+            <span id="statusText" style="font-weight:600;">Ready. Select a mode and click Start Validation.</span>
+          </div>
+          <span id="speedText" style="color:var(--text-muted); font-weight:600;">0 / min</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Results Table Management -->
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="filter-pills">
+            <button class="filter-pill active" data-filter="ALL" onclick="setFilter('ALL')">All (<span id="cntAll">0</span>)</button>
+            <button class="filter-pill" data-filter="BUSINESS" onclick="setFilter('BUSINESS')">Business (<span id="cntBiz">0</span>)</button>
+            <button class="filter-pill" data-filter="PERSONAL" onclick="setFilter('PERSONAL')">Personal (<span id="cntPers">0</span>)</button>
+            <button class="filter-pill" data-filter="UNREGISTERED" onclick="setFilter('UNREGISTERED')">Unregistered (<span id="cntUnk">0</span>)</button>
+            <button class="filter-pill" data-filter="BLOCKED" onclick="setFilter('BLOCKED')">Blocked/Err (<span id="cntBlk">0</span>)</button>
+          </div>
+          <div class="toolbar-right">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search number, name, country..." oninput="currentPage=1; renderTable();" />
+            <button class="btn btn-sm" onclick="pruneNonValid()">Remove Non-Valid</button>
+            <button class="btn btn-sm" onclick="clearTable()">Clear Table</button>
+            <button class="btn btn-sm btn-primary" onclick="exportResults('valid', 'txt')">Valid (No Name) TXT</button>
+            <button class="btn btn-sm btn-blue" onclick="exportResults('valid', 'txt_named')">Valid (With Name) TXT</button>
+            <button class="btn btn-sm" onclick="exportResults('valid', 'csv')">Valid CSV</button>
+            <button class="btn btn-sm" onclick="exportResults('all', 'csv')">All CSV</button>
+            <button class="btn btn-sm" onclick="openExternal('results')">Result Folder</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px;">#</th>
+                <th style="width:155px;">Phone Number</th>
+                <th style="width:155px;">Status</th>
+                <th>Profile / Business Name</th>
+                <th style="width:125px;">Country</th>
+                <th style="width:72px;">Latency</th>
+                <th>Details</th>
+                <th style="width:140px; text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTbody">
+              <tr>
+                <td colspan="8" class="empty-state">
+                  No results yet. Paste numbers or generate a batch on the left, then click <strong>Start Validation</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <span id="pageInfo">Showing 0 results</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn btn-sm" id="prevPageBtn" onclick="changePage(-1)">Prev</button>
+            <span id="pageNumLbl">Page 1 / 1</span>
+            <button class="btn btn-sm" id="nextPageBtn" onclick="changePage(1)">Next</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- WhatsApp QR / Pairing Modal -->
+  <div class="modal-backdrop" id="waLoginModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <span class="modal-title" id="waModalTitle">Link WhatsApp Session</span>
+        <button class="btn btn-sm" onclick="closeModal('waLoginModal')">Close</button>
+      </div>
+      <div style="text-align:center;">
+        <div id="waModalStatus" style="font-size:12px; font-weight:600; color:var(--blue); margin-bottom:6px;">
+          Starting WhatsApp session...
+        </div>
+        <div class="qr-box" id="qrContainer">
+          <span style="color:#64748B; font-size:12px;">Waiting for QR code...</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">
+          Open WhatsApp on your phone &rarr; <strong>Linked Devices</strong> &rarr; <strong>Link a Device</strong>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Or link with phone number (Pairing Code):</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="pairingPhoneInput" placeholder="14155550100 (country code + number)" />
+          <button class="btn btn-blue" onclick="requestPairingCode()">Get Code</button>
+        </div>
+        <div id="pairingCodeBox" style="margin-top:10px; text-align:center; font-family:Consolas, monospace; font-size:20px; font-weight:700; color:var(--blue); letter-spacing:2px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proxy Paste/Edit Modal -->
+  <div class="modal-backdrop" id="proxyModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <span class="modal-title">Manage Proxy List</span>
+        <button class="btn btn-sm" onclick="closeModal('proxyModal')">Close</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
+        One proxy per line. Supports <code>host:port</code>, <code>host:port:user:pass</code>, <code>http://user:pass@host:port</code>, and <code>socks5://...</code>
+      </div>
+      <textarea id="proxyTextarea" class="mono" rows="8" placeholder="geo.iproyal.com:12321:user:pass&#10;127.0.0.1:8080"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="closeModal('proxyModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProxiesFromModal()">Save Proxies</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto Country Selector Modal (for numbers missing country code) -->
+  <div class="modal-backdrop" id="countryModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <span class="modal-title">Select Country Code</span>
+        <button class="btn btn-sm" onclick="closeModal('countryModal')">Close</button>
+      </div>
+      <div id="countryModalMsg" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        Some numbers do not have a country code. Select the country to apply before validating:
+      </div>
+      <input type="text" id="countryModalSearch" placeholder="Search country name or +code (e.g. Nigeria, 234, US)..." oninput="filterModalCountries()" style="margin-bottom:8px;" />
+      <select id="modalCountrySelect" size="7" style="height:175px;"></select>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px;">
+        <button class="btn btn-sm" onclick="skipCountryAndValidate()">Validate As-Is</button>
+        <button class="btn btn-primary" onclick="applyCountryAndValidate()">Apply Country &amp; Validate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- License Activation Modal -->
+  <div class="modal-backdrop" id="licenseModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <span class="modal-title">Brain Lead License Activation</span>
+        <button class="btn btn-sm" onclick="closeModal('licenseModal')">Close</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        Enter your Brain Lead license key to unlock unlimited batch sizes.
+      </div>
+      <input type="text" id="licenseKeyInput" placeholder="XXXX-YYYY-ZZZZ-WWWW" style="font-family:Consolas, monospace; text-transform:uppercase;" />
+      <div id="licenseModalMsg" style="margin-top:8px; font-size:12px; font-weight:600;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px;">
+        <button class="btn btn-sm" onclick="openExternal('buy')">Buy License</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="resetBindingBtn" style="display:none; color:var(--amber); border-color:var(--amber);" onclick="resetLicenseBinding()">Reset PC Binding</button>
+          <button class="btn btn-blue" onclick="activateLicense()">Activate Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentMode = "unauthenticated";
+    let allResults = [];
+    let lastRowId = 0;
+    let activeFilter = "ALL";
+    let currentPage = 1;
+    const PAGE_SIZE = 100;
+    let savedProxyLines = "";
+    let waSessions = [];
+    let activeLinkSessionId = "session_1";
+    let lastConnectedCount = 0;
+
+    // Theme handling (Soft Slate Daylight default + Midnight Slate Dark)
+    function applyTheme(theme) {
+      if (theme === "dark") {
+        document.body.setAttribute("data-theme", "dark");
+        document.getElementById("themeToggleBtn").textContent = "Soft Light";
+      } else {
+        document.body.removeAttribute("data-theme");
+        document.getElementById("themeToggleBtn").textContent = "Dark Theme";
+      }
+      try { localStorage.setItem("wa_theme", theme); } catch (e) {}
+    }
+    function toggleTheme() {
+      const isDark = document.body.getAttribute("data-theme") === "dark";
+      applyTheme(isDark ? "light" : "dark");
+    }
+    try { applyTheme(localStorage.getItem("wa_theme") || "light"); } catch (e) {}
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function updateInputCount() {
+      const lines = document.getElementById("numbersInput").value.split(/\r?\n/).filter(l => l.trim().length > 0);
+      document.getElementById("inputCountPill").textContent = `${lines.length.toLocaleString()} numbers`;
+    }
+
+    function clearNumbers() {
+      document.getElementById("numbersInput").value = "";
+      updateInputCount();
+    }
+
+    function loadNumbersFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        document.getElementById("numbersInput").value = lines.join("\n");
+        updateInputCount();
+        showToast(`Loaded ${lines.length} numbers`);
+      };
+      reader.readAsText(file);
+      input.value = "";
+    }
+
+    function setThreads(n) { document.getElementById("threadsInput").value = n; }
+    function setDelay(ms) { document.getElementById("delayInput").value = ms; }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("modeBtnUnauth").classList.toggle("active", mode === "unauthenticated");
+      document.getElementById("modeBtnAuth").classList.toggle("active", mode === "authenticated");
+      document.getElementById("waAuthBanner").classList.toggle("visible", mode === "authenticated");
+
+      if (mode === "authenticated") {
+        const workers = Math.max(1, lastConnectedCount || 1);
+        setThreads(workers);
+        setDelay(5500);
+        document.getElementById("threadsLabel").textContent = `Session Workers (${workers} linked)`;
+      } else {
+        document.getElementById("threadsLabel").textContent = "Threads (1-500)";
+        if (Number(document.getElementById("delayInput").value) === 5500) {
+          setDelay(1500);
+        }
+      }
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      return await res.json();
+    }
+
+    async function loadAppInfo() {
+      try {
+        const info = await api("/api/info");
+        document.getElementById("appTitle").textContent = `${info.app_id} v${info.version}`;
+        const badge = document.getElementById("licenseBadge");
+        if (info.trial_mode) {
+          badge.textContent = `Trial (${Number(info.trial_limit).toLocaleString()} limit)`;
+          badge.className = "pill pill-amber";
+        } else {
+          badge.textContent = "Pro Licensed";
+          badge.className = "pill pill-green";
+          document.getElementById("activateBtn").style.display = "none";
+        }
+        if (!info.brainlead_visible) {
+          document.getElementById("supportBtn").style.display = "none";
+          document.getElementById("activateBtn").style.display = "none";
+          document.getElementById("appSub").textContent = "Multi-Session WhatsApp Number Validator";
+        } else if (info.developer_telegram) {
+          document.getElementById("supportBtn").textContent = `Support ${info.developer_telegram}`;
+        }
+        if (info.notification) {
+          document.getElementById("statusText").textContent = `Notice: ${info.notification}`;
+        }
+        if (info.auth_mode === "denied") {
+          const msgEl = document.getElementById("licenseModalMsg");
+          msgEl.style.color = "var(--red)";
+          msgEl.textContent = info.auth_message || "License verification failed.";
+          const canReset = /already|device limit/i.test(info.auth_message || "");
+          document.getElementById("resetBindingBtn").style.display = canReset ? "inline-flex" : "none";
+          openModal("licenseModal");
+        }
+      } catch (e) {}
+    }
+
+    let countriesCache = [];
+
+    async function loadCountries() {
+      try {
+        const res = await api("/api/countries");
+        countriesCache = res.countries || [];
+        const genSel = document.getElementById("genCountry");
+        const regSel = document.getElementById("regionInput");
+        const optionsHtml = countriesCache.map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join("");
+        genSel.innerHTML = optionsHtml;
+        genSel.value = "US";
+        regSel.innerHTML = `<option value="">Auto-detect (+ or Country Code)</option>` + optionsHtml;
+        filterModalCountries();
+      } catch (e) {}
+    }
+
+    function filterModalCountries() {
+      const q = (document.getElementById("countryModalSearch").value || "").trim().toLowerCase();
+      const sel = document.getElementById("modalCountrySelect");
+      const list = q
+        ? countriesCache.filter(c => c.label.toLowerCase().includes(q) || c.code.toLowerCase() === q)
+        : countriesCache;
+      sel.innerHTML = list.map(c => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`).join("");
+      if (list.length > 0 && !sel.value) sel.selectedIndex = 0;
+    }
+
+    function applyCountryAndValidate() {
+      const chosen = document.getElementById("modalCountrySelect").value;
+      if (!chosen) {
+        showToast("Please select a country from the list");
+        return;
+      }
+      document.getElementById("regionInput").value = chosen;
+      closeModal("countryModal");
+      startValidation(false);
+    }
+
+    function skipCountryAndValidate() {
+      closeModal("countryModal");
+      startValidation(true);
+    }
+
+    async function generateNumbers(autoStart) {
+      const region = document.getElementById("genCountry").value || "US";
+      const prefix = (document.getElementById("genPrefix").value || "").trim();
+      const count = parseInt(document.getElementById("genCount").value, 10) || 50;
+      const data = await api("/api/generate", "POST", { region, prefix, count });
+      if (!data.ok) {
+        showToast(data.error || "Generation failed");
+        if (data.upgrade_required) openModal("licenseModal");
+        return;
+      }
+      document.getElementById("numbersInput").value = data.numbers.join("\n");
+      updateInputCount();
+      showToast(`Generated ${data.numbers.length} valid numbers`);
+      if (autoStart) startValidation(false);
+    }
+
+    function openProxyModal() {
+      document.getElementById("proxyTextarea").value = savedProxyLines;
+      openModal("proxyModal");
+    }
+
+    function loadProxyFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        savedProxyLines = String(reader.result || "");
+        await pushProxies(savedProxyLines);
+      };
+      reader.readAsText(file);
+      input.value = "";
+    }
+
+    async function saveProxiesFromModal() {
+      savedProxyLines = document.getElementById("proxyTextarea").value;
+      await pushProxies(savedProxyLines);
+      closeModal("proxyModal");
+    }
+
+    async function clearProxies() {
+      savedProxyLines = "";
+      await pushProxies("");
+    }
+
+    async function pushProxies(text) {
+      const data = await api("/api/proxies", "POST", { text });
+      const pill = document.getElementById("proxyStatusPill");
+      if (data.count > 0) {
+        pill.textContent = `${data.count} proxies active`;
+        pill.className = "pill pill-green";
+        showToast(`Loaded ${data.count} proxies`);
+      } else {
+        pill.textContent = "0 proxies · Direct IP";
+        pill.className = "pill pill-gray";
+        showToast("Proxies cleared (Direct IP)");
+      }
+    }
+
+    async function startValidation(skipCountryCheck = false) {
+      const numbers = document.getElementById("numbersInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!numbers.length) {
+        showToast("Enter or generate phone numbers first");
+        return;
+      }
+      allResults = [];
+      lastRowId = 0;
+      currentPage = 1;
+      renderTable();
+
+      const payload = {
+        mode: currentMode,
+        numbers,
+        threads: parseInt(document.getElementById("threadsInput").value, 10) || 1,
+        delay_ms: parseInt(document.getElementById("delayInput").value, 10) || 0,
+        region: document.getElementById("regionInput").value.trim(),
+        auto_pause: document.getElementById("autoPauseChk").checked,
+        skip_country_check: Boolean(skipCountryCheck),
+      };
+      const data = await api("/api/start", "POST", payload);
+      if (!data.ok) {
+        if (data.need_country_select) {
+          document.getElementById("countryModalMsg").textContent =
+            `${data.missing_count} number(s) have no country code (e.g. ${(data.sample || []).join(", ")}). Select their country below:`;
+          filterModalCountries();
+          openModal("countryModal");
+          return;
+        }
+        showToast(data.error || "Failed to start");
+        if (data.upgrade_required) openModal("licenseModal");
+        if (data.need_wa_link && waSessions.length > 0) {
+          openWaLoginModal(waSessions[0].id);
+        }
+        return;
+      }
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("stopBtn").disabled = false;
+    }
+
+    async function stopValidation() {
+      await api("/api/stop", "POST", {});
+      showToast("Stopping workers...");
+    }
+
+    // Multi-Session Management
+    async function addWaSession() {
+      const data = await api("/api/wa/sessions", "POST", {});
+      if (data.ok && data.session) {
+        showToast(`Added ${data.session.label}`);
+        openWaLoginModal(data.session.id);
+      }
+    }
+
+    async function removeWaSession(sessionId) {
+      const data = await api(`/api/wa/sessions/${encodeURIComponent(sessionId)}`, "DELETE");
+      if (!data.ok) {
+        showToast(data.error || "Cannot remove session");
+      } else {
+        showToast("Session removed");
+      }
+    }
+
+    function openWaLoginModal(sessionId) {
+      activeLinkSessionId = sessionId || (waSessions[0] && waSessions[0].id) || "session_1";
+      const slot = waSessions.find(s => s.id === activeLinkSessionId);
+      document.getElementById("waModalTitle").textContent = `Link ${slot ? slot.label : activeLinkSessionId}`;
+      document.getElementById("qrContainer").innerHTML = '<span style="color:#64748B; font-size:12px;">Waiting for QR code...</span>';
+      document.getElementById("pairingCodeBox").textContent = "";
+      openModal("waLoginModal");
+      api("/api/wa/connect", "POST", { session_id: activeLinkSessionId, phone: "" });
+    }
+
+    function requestPairingCode() {
+      const phone = document.getElementById("pairingPhoneInput").value.trim();
+      if (!phone) {
+        showToast("Enter your WhatsApp phone number with country code");
+        return;
+      }
+      document.getElementById("pairingCodeBox").textContent = "Requesting...";
+      api("/api/wa/connect", "POST", { session_id: activeLinkSessionId, phone });
+    }
+
+    async function logoutWa(sessionId) {
+      await api("/api/wa/logout", "POST", { session_id: sessionId });
+      showToast("Logged out session");
+    }
+
+    function renderSessionsStrip(sessions, connectedCount) {
+      const summaryPill = document.getElementById("waSummaryPill");
+      summaryPill.textContent = `${connectedCount} / ${sessions.length} Sessions Linked`;
+      summaryPill.className = connectedCount > 0 ? "pill pill-green" : "pill pill-amber";
+
+      if (currentMode === "authenticated") {
+        document.getElementById("threadsLabel").textContent = `Session Workers (${connectedCount} linked)`;
+        if (connectedCount > lastConnectedCount) {
+          setThreads(connectedCount);
+        }
+        document.getElementById("waConnHint").textContent = connectedCount > 1
+          ? `${connectedCount} linked sessions active — running ${connectedCount} parallel session workers.`
+          : "Link 1 or more secondary/burner WhatsApp sessions. Multiple linked sessions run in parallel with per-session pacing.";
+      }
+      lastConnectedCount = connectedCount;
+
+      const strip = document.getElementById("sessionsStrip");
+      strip.innerHTML = sessions.map(s => {
+        const dotColor = s.connected ? "var(--wa)" : (s.status === "connecting" ? "var(--blue)" : "var(--amber)");
+        const pulseCls = s.connected || s.status === "connecting" ? "dot dot-pulse" : "dot";
+        const sub = s.connected
+          ? `+${escapeHtml((s.me || "").split(":")[0])} · ${s.checked_count} chk`
+          : (s.status === "connecting" ? "Connecting..." : "Not Linked");
+        const removeBtn = sessions.length > 1
+          ? `<button class="btn btn-sm" style="color:var(--red);" onclick="removeWaSession('${escapeHtml(s.id)}')" title="Remove Session">&times;</button>`
+          : "";
+        return `
+          <div class="session-chip ${s.connected ? "is-open" : ""}">
+            <span class="${pulseCls}" style="background:${dotColor};"></span>
+            <div class="session-meta">
+              <span class="session-name">${escapeHtml(s.label)}</span>
+              <span class="session-sub">${sub}</span>
+            </div>
+            <button class="btn btn-sm btn-blue" onclick="openWaLoginModal('${escapeHtml(s.id)}')">${s.connected ? "Reconnect" : "Link"}</button>
+            ${s.connected ? `<button class="btn btn-sm" onclick="logoutWa('${escapeHtml(s.id)}')">Logout</button>` : ""}
+            ${removeBtn}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      currentPage = 1;
+      document.querySelectorAll(".filter-pill").forEach(b => b.classList.toggle("active", b.dataset.filter === f));
+      renderTable();
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderTable();
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast(`Copied ${txt}`));
+    }
+
+    async function deleteRow(rowId) {
+      await api(`/api/results/${rowId}`, "DELETE");
+      allResults = allResults.filter(r => r.row_id !== rowId);
+      renderTable();
+    }
+
+    async function pruneNonValid() {
+      await api("/api/results/prune", "POST", {});
+      allResults = allResults.filter(r => r.status === "BUSINESS_VALID" || r.status === "PERSONAL_VALID");
+      currentPage = 1;
+      renderTable();
+      showToast("Removed non-valid rows");
+    }
+
+    async function clearTable() {
+      await api("/api/results/clear", "POST", {});
+      allResults = [];
+      lastRowId = 0;
+      currentPage = 1;
+      renderTable();
+      showToast("Table cleared");
+    }
+
+    function exportResults(scope, fmt) {
+      window.location.href = `/api/export?scope=${encodeURIComponent(scope)}&fmt=${encodeURIComponent(fmt)}`;
+    }
+
+    function openExternal(target, extra = "") {
+      api("/api/open_url", "POST", { target, extra });
+    }
+
+    async function activateLicense() {
+      const key = document.getElementById("licenseKeyInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("licenseModalMsg");
+      if (key.length < 6) {
+        msgEl.style.color = "var(--red)";
+        msgEl.textContent = "Please enter a valid license key.";
+        return;
+      }
+      msgEl.style.color = "var(--blue)";
+      msgEl.textContent = "Validating with Brain Lead server...";
+      const res = await api("/api/license/activate", "POST", { license_key: key });
+      if (res.ok) {
+        msgEl.style.color = "var(--wa)";
+        msgEl.textContent = "License activated! Unlimited access unlocked.";
+        loadAppInfo();
+        setTimeout(() => closeModal("licenseModal"), 900);
+      } else {
+        msgEl.style.color = "var(--red)";
+        msgEl.textContent = res.error || "Activation failed.";
+        document.getElementById("resetBindingBtn").style.display = res.can_reset ? "inline-flex" : "none";
+      }
+    }
+
+    async function resetLicenseBinding() {
+      const key = document.getElementById("licenseKeyInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("licenseModalMsg");
+      msgEl.style.color = "var(--blue)";
+      msgEl.textContent = "Resetting hardware binding...";
+      const res = await api("/api/license/reset", "POST", { license_key: key });
+      if (res.ok) {
+        msgEl.style.color = "var(--wa)";
+        msgEl.textContent = "Binding reset & activated!";
+        document.getElementById("resetBindingBtn").style.display = "none";
+        loadAppInfo();
+        setTimeout(() => closeModal("licenseModal"), 900);
+      } else {
+        msgEl.style.color = "var(--red)";
+        msgEl.textContent = res.error || "Reset failed.";
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function statusBadge(r) {
+      if (r.status === "BUSINESS_VALID") return '<span class="pill pill-green">Business Valid</span>';
+      if (r.status === "PERSONAL_VALID") return '<span class="pill pill-blue">Personal Valid</span>';
+      if (r.status === "NOT_ON_WHATSAPP") return '<span class="pill pill-amber">Not Registered</span>';
+      if (r.status === "PERSONAL_OR_UNREGISTERED") return '<span class="pill pill-amber">Personal / Dead</span>';
+      if (r.status === "INVALID_FORMAT") return '<span class="pill pill-gray">Invalid Format</span>';
+      if (r.status === "BLOCKED") return '<span class="pill pill-red">IP Blocked</span>';
+      return '<span class="pill pill-red">Error</span>';
+    }
+
+    function matchesFilter(r) {
+      if (activeFilter === "BUSINESS") return r.status === "BUSINESS_VALID";
+      if (activeFilter === "PERSONAL") return r.status === "PERSONAL_VALID";
+      if (activeFilter === "UNREGISTERED") return r.status === "NOT_ON_WHATSAPP" || r.status === "PERSONAL_OR_UNREGISTERED" || r.status === "INVALID_FORMAT";
+      if (activeFilter === "BLOCKED") return r.status === "BLOCKED" || r.status === "ERROR";
+      return true;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      let bizCnt = 0, persCnt = 0, unkCnt = 0, blkCnt = 0;
+      for (const r of allResults) {
+        if (r.status === "BUSINESS_VALID") bizCnt++;
+        else if (r.status === "PERSONAL_VALID") persCnt++;
+        else if (r.status === "BLOCKED" || r.status === "ERROR") blkCnt++;
+        else unkCnt++;
+      }
+      document.getElementById("cntAll").textContent = allResults.length;
+      document.getElementById("cntBiz").textContent = bizCnt;
+      document.getElementById("cntPers").textContent = persCnt;
+      document.getElementById("cntUnk").textContent = unkCnt;
+      document.getElementById("cntBlk").textContent = blkCnt;
+
+      const filtered = allResults.filter(r => {
+        if (!matchesFilter(r)) return false;
+        if (!q) return true;
+        return (
+          (r.e164 || r.raw_input || "").toLowerCase().includes(q) ||
+          (r.business_name || "").toLowerCase().includes(q) ||
+          (r.country || "").toLowerCase().includes(q) ||
+          (r.note || "").toLowerCase().includes(q)
+        );
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filtered.slice(start, start + PAGE_SIZE);
+
+      document.getElementById("pageInfo").textContent = `Showing ${slice.length} of ${filtered.length} matching rows`;
+      document.getElementById("pageNumLbl").textContent = `Page ${currentPage} / ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+
+      const tbody = document.getElementById("resultsTbody");
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No matching results.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map((r, i) => {
+        const num = escapeHtml(r.e164 || r.raw_input);
+        const name = escapeHtml(r.business_name || (r.status === "PERSONAL_VALID" ? "Personal Account" : "-"));
+        const initial = escapeHtml((r.business_name || r.e164 || "?").replace("+", "").slice(0, 1).toUpperCase());
+        const avatar = r.avatar_url
+          ? `<img class="avatar-img" src="${escapeHtml(r.avatar_url)}" alt="" />`
+          : `<span class="avatar-fallback">${initial}</span>`;
+        const verifiedSvg = r.verified
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="#16A34A" title="Verified Business"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+          : "";
+        return `
+          <tr>
+            <td style="color:var(--text-muted);">${start + i + 1}</td>
+            <td class="phone-cell" onclick="copyText('${num}')">${num}</td>
+            <td>${statusBadge(r)}</td>
+            <td><div class="profile-cell">${avatar}<span>${name}</span>${verifiedSvg}</div></td>
+            <td>${escapeHtml(r.country || "-")}</td>
+            <td style="color:var(--text-muted);">${r.latency_ms} ms</td>
+            <td style="color:var(--text-muted); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(r.note)}">${escapeHtml(r.note)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button class="btn btn-sm" onclick="copyText('${num}')">Copy</button>
+              <button class="btn btn-sm" onclick="openExternal('wame', '${escapeHtml(r.digits)}')">wa.me</button>
+              <button class="btn btn-sm" style="color:var(--red);" onclick="deleteRow(${r.row_id})">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function pollState() {
+      try {
+        const st = await api(`/api/state?since=${lastRowId}`);
+        document.getElementById("statTotal").textContent = st.stats.total;
+        document.getElementById("statBusiness").textContent = st.stats.business;
+        document.getElementById("statPersonal").textContent = st.stats.personal;
+        document.getElementById("statUnconfirmed").textContent = st.stats.unconfirmed;
+        document.getElementById("statBlocked").textContent = st.stats.blocked;
+
+        document.getElementById("statusText").textContent = st.status_text;
+        document.getElementById("speedText").textContent = `${st.checks_per_min} / min`;
+
+        const fillEl = document.getElementById("progressFill");
+        fillEl.style.width = `${Math.round((st.progress || 0) * 100)}%`;
+        fillEl.classList.toggle("is-running", Boolean(st.running));
+
+        const pulseDot = document.getElementById("runPulseDot");
+        pulseDot.style.background = st.running ? "var(--wa)" : "var(--border-strong)";
+        pulseDot.classList.toggle("dot-pulse", Boolean(st.running));
+
+        document.getElementById("startBtn").disabled = st.running;
+        document.getElementById("stopBtn").disabled = !st.running;
+
+        if (Array.isArray(st.wa_sessions)) {
+          waSessions = st.wa_sessions;
+          renderSessionsStrip(waSessions, st.wa_connected_count || 0);
+
+          const modalOpen = document.getElementById("waLoginModal").classList.contains("open");
+          if (modalOpen) {
+            const slot = waSessions.find(s => s.id === activeLinkSessionId) || waSessions[0];
+            if (slot) {
+              const modalStatus = document.getElementById("waModalStatus");
+              if (slot.connected) {
+                modalStatus.textContent = `Linked as +${(slot.me || "").split(":")[0]} — Ready!`;
+                modalStatus.style.color = "var(--wa)";
+                if (slot.just_connected) {
+                  setTimeout(() => closeModal("waLoginModal"), 700);
+                }
+              } else if (slot.status === "connecting") {
+                modalStatus.textContent = "Connecting to WhatsApp...";
+                modalStatus.style.color = "var(--blue)";
+              }
+              if (slot.qr_b64) {
+                const qrBox = document.getElementById("qrContainer");
+                const expectedSrc = `data:image/png;base64,${slot.qr_b64}`;
+                const existingImg = qrBox.querySelector("img");
+                if (!existingImg || existingImg.src !== expectedSrc) {
+                  qrBox.innerHTML = `<img src="${expectedSrc}" alt="WhatsApp QR Code" />`;
+                }
+                if (!slot.connected) {
+                  modalStatus.textContent = "Scan this QR code in WhatsApp -> Linked Devices";
+                }
+              }
+              if (slot.pairing_code) {
+                document.getElementById("pairingCodeBox").textContent = slot.pairing_code;
+              }
+            }
+          }
+        }
+
+        if (st.rows && st.rows.length > 0) {
+          for (const row of st.rows) {
+            allResults.push(row);
+            if (row.row_id > lastRowId) lastRowId = row.row_id;
+          }
+          renderTable();
+        }
+      } catch (e) {}
+      setTimeout(pollState, 300);
+    }
+
+    updateInputCount();
+    loadAppInfo();
+    loadCountries();
+    pollState();
+  </script>
+</body>
+</html>
